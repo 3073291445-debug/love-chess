@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>夫妻升温飞行棋</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;background:#1a0b2e;color:#fff;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px}
+h1{font-size:22px;margin:10px 0;color:#ffb3d9}
+.names{display:flex;gap:12px;width:100%;max-width:420px;margin-bottom:12px}
+.names input{flex:1;background:#2d1b4e;border:1px solid #6b4c9a;border-radius:8px;color:#fff;padding:8px;text-align:center}
+.board{position:relative;width:100%;max-width:420px;aspect-ratio:1;background:radial-gradient(circle at 50% 50%,#3d1f5c,#1a0b2e);border-radius:16px;padding:10px;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(5,1fr);gap:4px;margin-bottom:16px}
+.cell{border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:11px;position:relative;opacity:.9}
+.cell span{position:absolute;top:2px;left:4px;font-size:10px;opacity:.7}
+.hot{background:linear-gradient(135deg,#ff416c,#ff4b2b)}
+.kiss{background:linear-gradient(135deg,#ff758c,#ff7eb3)}
+.fire{background:linear-gradient(135deg,#f7971e,#ffd200)}
+.love{background:linear-gradient(135deg,#a18cd1,#fbc2eb)}
+.piece{position:absolute;width:28px;height:28px;border-radius:50%;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;font-size:16px;transform:translate(-50%,-50%);box-shadow:0 2px 8px #000;z-index:5;transition:all .4s}
+.progress{width:100%;max-width:420px;margin-bottom:12px}
+.prow{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.bar{flex:1;height:8px;background:#2d1b4e;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff416c,#ffd200);width:0;transition:width .4s}
+.roll{display:block;margin:0 auto;background:linear-gradient(135deg,#ff416c,#ff4b2b);border:0;color:#fff;padding:12px 36px;border-radius:30px;font-size:16px;font-weight:bold;box-shadow:0 4px 12px #ff416c66}
+.dice{text-align:center;font-size:40px;margin:10px 0;height:50px}
+.dice.roll{animation:shake .1s infinite}
+@keyframes shake{0%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}100%{transform:rotate(-10deg)}}
+.mask{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+.mask.show{display:flex}
+.card{background:#2d1b4e;border:1px solid #6b4c9a;border-radius:16px;padding:24px;max-width:340px;text-align:center;width:100%}
+.card h2{color:#ffb3d9;margin-top:0}
+.card p{line-height:1.6;font-size:15px}
+.card button{margin-top:10px;background:#ff416c;border:0;color:#fff;padding:10px 24px;border-radius:20px}
+</style>
+</head>
+<body>
+<h1>💞 夫妻升温飞行棋</h1>
+<div class="names">
+<input id="nameA" placeholder="他叫什么" value="老公">
+<input id="nameB" placeholder="她叫什么" value="老婆">
+</div>
+<div class="board" id="board">
+<div class="grid" id="grid" style="display:contents"></div>
+</div>
+<div class="progress">
+<div class="prow"><span id="na">老公</span><div class="bar"><i id="fa"></i></div><span id="pa">0 / 30</span></div>
+<div class="prow"><span id="nb">老婆</span><div class="bar"><i id="fb"></i></div><span id="pb">0 / 30</span></div>
+</div>
+<div class="dice" id="dice">🎲</div>
+<button class="roll" id="rollBtn">掷骰子</button>
+<div class="mask" id="mask"><div class="card"><h2 id="mt"></h2><p id="mp"></p><button onclick="closeMask()">收到，继续</button></div></div>
+<script>
+const types=['hot','kiss','fire','love'];
+const tasks={
+hot:["脱一件外衣给对方","耳语一句荤话","抱起来转一圈","摸头十秒不许笑","说一个今晚想做的坏主意","背她走五步"],
+kiss:["亲脸三下","嘴对嘴十秒","从脖子亲到锁骨","亲手背说我爱你","蒙眼亲到算数","额头亲一下再抱紧"],
+fire:["坐腿上一分钟","互相捏肩三十秒","让她指挥你做一个动作","说一个羞耻愿望","关灯对视二十秒","给她当十分钟司机"],
+love:["抱紧十秒不撒手","说三个爱她的理由","倒杯水喂到嘴边","十指紧扣一分钟","写句情话仅她可见","约定下次约会去哪"]
+};
+let posA=0,posB=0,turn=0,started=false;
+const grid=document.getElementById('grid');
+for(let i=1;i<=30;i++){
+let d=document.createElement('div');
+d.className='cell '+types[i%types.length];
+d.innerHTML='<span>'+i+'</span>';
+grid.appendChild(d);
+}
+const pa=document.getElementById('pa'),pb=document.getElementById('pb');
+const fa=document.getElementById('fa'),fb=document.getElementById('fb');
+const dice=document.getElementById('dice'),btn=document.getElementById('rollBtn');
+const mask=document.getElementById('mask'),mt=document.getElementById('mt'),mp=document.getElementById('mp');
+function syncNames(){
+document.getElementById('na').textContent=document.getElementById('nameA').value||'他';
+document.getElementById('nb').textContent=document.getElementById('nameB').value||'她';
+}
+document.getElementById('nameA').oninput=syncNames;
+document.getElementById('nameB').oninput=syncNames;
+function drawPieces(){
+document.querySelectorAll('.piece').forEach(e=>e.remove());
+const cells=grid.children;
+function put(p,emoji){
+if(p===0){let e=document.createElement('div');e.className='piece';e.textContent=emoji;e.style.left='-8px';e.style.top=(turn===0?20:80)+'px';document.getElementById('board').appendChild(e);return;}
+const c=cells[p-1],r=c.getBoundingClientRect(),b=document.getElementById('board').getBoundingClientRect();
+let e=document.createElement('div');e.className='piece';e.textContent=emoji;e.style.left=(r.left-b.left+r.width/2)+'px';e.style.top=(r.top-b.top+r.height/2)+'px';document.getElementById('board').appendChild(e);
+}
+put(posA,'🫐');put(posB,'🍓');
+pa.textContent=posA+' / 30';pb.textContent=posB+' / 30';
+fa.style.width=(posA/30*100)+'%';fb.style.width=(posB/30*100)+'%';
+}
+drawPieces();
+window.onresize=drawPieces;
+function closeMask(){mask.classList.remove('show');}
+btn.onclick=()=>{
+if(started)return;
+started=true;btn.disabled=true;dice.classList.add('roll');
+let n=1+Math.floor(Math.random()*6),cnt=0;
+let timer=setInterval(()=>{dice.textContent=1+Math.floor(Math.random()*6);cnt++;if(cnt>12){clearInterval(timer);dice.classList.remove('roll');dice.textContent=n;setTimeout(()=>move(n),400);}},70);
+};
+function move(n){
+let isA=turn===0;
+let cur=isA?posA:posB;
+let next=Math.min(30,cur+n);
+if(isA)posA=next;else posB=next;
+turn=1-turn;
+drawPieces();
+if(next===30){
+mt.textContent='🏆 今晚你说了算';
+mp.textContent=(isA?document.getElementById('nameA').value:'老婆')+'先到终点！赢家提一个要求，对方必须照做。';
+mask.classList.add('show');btn.textContent='重开一局';btn.disabled=false;started=false;
+btn.onclick=()=>{location.reload();};
+return;
+}
+let t=types[next%types.length];
+let arr=tasks[t];let task=arr[Math.floor(Math.random()*arr.length)];
+mt.textContent=t==='hot'?'🔥 升温任务':t==='kiss'?'💋 亲亲任务':t==='fire'?'🌶️ 刺激任务':'✨ 心动任务';
+mp.textContent='第'+next+'格：'+task;
+mask.classList.add('show');
+btn.disabled=false;started=false;
+}
+</script>
+</body>
+</html>
